@@ -20,15 +20,13 @@ train_X = train_projects.drop(["hours_spent", "log_hours", "hours_bucket"])
 train_X = train_X.drop(["project_id"])
 train_X = train_X.with_columns(
     pl.col("commit_cadence").cast(commit_cadence).to_physical(),
-)
-
-train_X = train_X.with_columns(
     pl.col("author_account_age_years").cast(author_account_age_years).to_physical(),
 )
+
 train_X = train_X.to_dummies(cs.string())
 
 best_params = {'max_depth': 8, 'learning_rate': 0.010000802100885919, 'n_estimators': 746, 'subsample': 0.8604259680596121, 'colsample_bytree': 0.565479732261943, 'min_child_weight': 3, 'reg_lambda': 1.2377430058318073}
-_
+
 model = XGBRegressor(
     **best_params,
     objective="reg:squarederror",
@@ -36,3 +34,32 @@ model = XGBRegressor(
     n_jobs=8,
 )
 model.fit(train_X, train_y)
+
+test_projects_csv = "./data/test.csv"
+predictions_projects_csv = "./data/predictions.csv"
+test_projects_raw = (pl.scan_csv(test_projects_csv))
+test_projects = test_projects_raw.collect()
+
+test_projects_ids = test_projects["project_id"]
+
+test_X = test_projects.drop(["project_id"])
+test_X = test_X.with_columns()
+test_X = test_X.with_columns(
+    pl.col("commit_cadence").cast(commit_cadence).to_physical(),
+    pl.col("author_account_age_years").cast(author_account_age_years).to_physical(),
+)
+test_X = test_X.to_dummies(cs.string())
+
+for col in train_X.columns:
+    if col not in test_X.columns:
+        test_X = test_X.with_columns(pl.lit(0).cast(train_X[col].dtype).alias(col))
+test_X = test_X.select(train_X.columns)
+
+predictions_hours = np.exp(model.predict(test_X))
+
+predictions_projects = pl.DataFrame({
+    "project_id": test_projects_ids,
+    "hours_spent": predictions_hours,
+})
+
+predictions_projects.write_csv(predictions_projects_csv)
