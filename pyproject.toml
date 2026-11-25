@@ -26,3 +26,22 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 package-mode = false
+
+[tool.poe.tasks]
+export = "poetry export -f requirements.txt --output requirements.txt --without-hashes"
+
+[tool.poe.tasks.lock]
+sequence = [
+  {cmd = "poetry lock"},
+  {ref = "export"}
+]
+
+[tool.poe.tasks.add]
+sequence = [
+  {cmd = "poetry add ${pkg}"},
+  {ref = "export"}
+]
+
+  [[tool.poe.tasks.add.args]]
+  name = "pkg"
+  positional = true
