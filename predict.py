@@ -6,7 +6,7 @@ import numpy as np
 from xgboost import XGBRegressor
 
 RANDOM_SEED = 42
-train_projects_csv = "./data/train.csv"
+train_projects_csv = "./train.csv"
 train_raw_projects = (pl.scan_csv(train_projects_csv))
 train_projects = train_raw_projects.collect()
 
@@ -35,8 +35,8 @@ model = XGBRegressor(
 )
 model.fit(train_X, train_y)
 
-test_projects_csv = "./data/test.csv"
-predictions_projects_csv = "./data/predictions.csv"
+test_projects_csv = "./test.csv"
+predictions_projects_csv = "./predictions.csv"
 test_projects_raw = (pl.scan_csv(test_projects_csv))
 test_projects = test_projects_raw.collect()
 
