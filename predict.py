@@ -35,19 +35,15 @@ test_X = test.drop("project_id")
 test_X = test_X.with_columns(
     pl.col("commit_cadence").cast(commit_cadence, strict=False).to_physical(),
     pl.col("author_account_age_years").cast(author_account_age_years, strict=False).to_physical(),
-    (pl.col("lines_added_total") / (pl.col("num_commits") + 1).alias("lines_per_commit")),
+    (pl.col("lines_added_total") / (pl.col("num_commits") + 1)).alias("lines_per_commit"),
     (pl.col("active_commit_days") / (pl.col("project_span_days") + 1)).alias("commit_density")
 )
 test_X = test_X.to_dummies(cs.string())
 
-for col in train_X.columns:
-    if col not in test_X.columns:
-        test_X = test_X.with_columns(pl.lit(0).cast(train_X[col].dtype).alias(col))
+zero_filled = [col for col in train_X.columns if col not in test_X.columns]
+for col in zero_filled:
+    test_X = test_X.with_columns(pl.lit(0).cast(train_X[col].dtype).alias(col))
 test_X = test_X.select(train_X.columns)
-
-with open(PARAMS_JSON) as f:
-    params = json.load(f)
-params["n_estimators"] = int(params["n_estimators"] * TREE_SCALE)
 
 model_paths = [f"{MODELS_DIR}/model_{seed + 1}.ubj" for seed in SEEDS]
 
@@ -55,6 +51,7 @@ test_predictions = []
 if (all(os.path.exists(model_path) for model_path in model_paths)):
     for model_path in model_paths:
         model = XGBRegressor()
+        print(f"loading model {model_path}...")
         model.load_model(model_path)
         test_predictions.append(model.predict(test_X))
 
@@ -65,15 +62,12 @@ else:
     os.makedirs(MODELS_DIR, exist_ok=True)
     for seed, model_path in zip(SEEDS, model_paths):
         model = XGBRegressor(**params, objective="reg:squarederror", random_state=seed)
+        print(f"fitting model {seed}...")
         model.fit(train_X, train_y)
         model.save_model(model_path)
+        print(f"model {seed} predicting...")
         test_predictions.append(model.predict(test_X))
 
-
-for seed in SEEDS:
-    model = XGBRegressor(**params, objective="reg:squarederror", random_state=seed)
-    model.fit(train_X, train_y)
-    test_predictions.append(model.predict(test_X))
 
 test_predictions = np.exp(np.mean(test_predictions, axis=0))
 
