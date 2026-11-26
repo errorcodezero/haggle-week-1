@@ -23,7 +23,7 @@ train_X = train.drop(["log_hours", "hours_spent", "hours_bucket", "project_id"])
 train_X = train_X.with_columns(
     pl.col("commit_cadence").cast(commit_cadence, strict=False).to_physical(),
     pl.col("author_account_age_years").cast(author_account_age_years, strict=False).to_physical(),
-    (pl.col("lines_added_total") / (pl.col("num_commits") + 1).alias("lines_per_commit")),
+    (pl.col("lines_added_total") / (pl.col("num_commits") + 1)).alias("lines_per_commit"),
     (pl.col("active_commit_days") / (pl.col("project_span_days") + 1)).alias("commit_density")
 )
 
