@@ -1,4 +1,6 @@
 import json
+import os
+
 import numpy as np
 import polars as pl
 import polars.selectors as cs
@@ -8,6 +10,7 @@ TRAIN_CSV = "./train.csv"
 TEST_CSV = "./test.csv"
 PARAMS_JSON = "./params.json"
 PREDICTIONS_CSV = "./predictions.csv"
+MODELS_DIR = "./models"
 SEEDS = range(10)
 # increased
 TREE_SCALE=1.2
@@ -46,7 +49,27 @@ with open(PARAMS_JSON) as f:
     params = json.load(f)
 params["n_estimators"] = int(params["n_estimators"] * TREE_SCALE)
 
+model_paths = [f"{MODELS_DIR}/model_{seed + 1}.ubj" for seed in SEEDS]
+
 test_predictions = []
+if (all(os.path.exists(model_path) for model_path in model_paths)):
+    for model_path in model_paths:
+        model = XGBRegressor()
+        model.load_model(model_path)
+        test_predictions.append(model.predict(test_X))
+
+else:
+    with open(PARAMS_JSON) as f:
+        params = json.load(f)
+    params["n_estimators"] = int(params["n_estimators"] * TREE_SCALE)
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    for seed, model_path in zip(SEEDS, model_paths):
+        model = XGBRegressor(**params, objective="reg:squarederror", random_state=seed)
+        model.fit(train_X, train_y)
+        model.save_model(model_path)
+        test_predictions.append(model.predict(test_X))
+
+
 for seed in SEEDS:
     model = XGBRegressor(**params, objective="reg:squarederror", random_state=seed)
     model.fit(train_X, train_y)
