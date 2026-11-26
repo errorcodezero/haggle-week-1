@@ -56,5 +56,5 @@ test_predictions = np.exp(np.mean(test_predictions, axis=0))
 
 pl.DataFrame({
     "project_id": test["project_id"],
-    "hours_spent": test["hours_spent"],
+    "hours_spent": test_predictions,
 }).write_csv(PREDICTIONS_CSV)
