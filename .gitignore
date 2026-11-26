@@ -3,3 +3,4 @@ data/
 *.csv
 .idea/
 models/
+catboost_info/
