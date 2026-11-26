@@ -1,1 +1,8 @@
-{"max_depth": 9, "subsample": 0.5952512572540792, "colsample_bytree": 0.669461335698027, "min_child_weight": 2, "reg_lambda": 2.589256268268839, "reg_alpha": 0.1051766910333906, "gamma": 0.22402419291248588, "learning_rate": 0.02, "n_estimators": 353}
+{
+  "depth": 8,
+  "subsample": 0.7061050311042585,
+  "rsm": 0.3038877381613827,
+  "min_data_in_leaf": 91,
+  "reg_lambda": 0.056163429330934364,
+  "learning_rate": 0.02
+}
