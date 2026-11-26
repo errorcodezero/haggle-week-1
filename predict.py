@@ -4,7 +4,7 @@ import os
 import numpy as np
 import polars as pl
 import polars.selectors as cs
-from xgboost import XGBRegressor
+from catboost import CatBoostRegressor
 
 TRAIN_CSV = "./train.csv"
 TEST_CSV = "./test.csv"
@@ -45,12 +45,12 @@ for col in zero_filled:
     test_X = test_X.with_columns(pl.lit(0).cast(train_X[col].dtype).alias(col))
 test_X = test_X.select(train_X.columns)
 
-model_paths = [f"{MODELS_DIR}/model_{seed + 1}.ubj" for seed in SEEDS]
+model_paths = [f"{MODELS_DIR}/model_{seed + 1}.cbm" for seed in SEEDS]
 
 test_predictions = []
 if (all(os.path.exists(model_path) for model_path in model_paths)):
     for model_path in model_paths:
-        model = XGBRegressor()
+        model = CatBoostRegressor()
         print(f"loading model {model_path}...")
         model.load_model(model_path)
         test_predictions.append(model.predict(test_X))
@@ -61,7 +61,7 @@ else:
     params["n_estimators"] = int(params["n_estimators"] * TREE_SCALE)
     os.makedirs(MODELS_DIR, exist_ok=True)
     for seed, model_path in zip(SEEDS, model_paths):
-        model = XGBRegressor(**params, objective="reg:squarederror", random_state=seed)
+        model = CatBoostRegressor(**params, loss_function="RMSE", random_state=seed)
         print(f"fitting model {seed}...")
         model.fit(train_X, train_y)
         model.save_model(model_path)
